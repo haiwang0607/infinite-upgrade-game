@@ -79,27 +79,6 @@
 - 无需安装任何依赖
 - 支持所有现代浏览器
 
-## 部署到云端
-
-### GitHub Pages 部署（推荐）
-
-1. 在 GitHub 创建新仓库
-2. 将代码上传到仓库
-3. 进入仓库 Settings → Pages
-4. 在 Source 中选择 `main` 分支，点击 Save
-5. 等待几分钟，游戏就会部署到 `https://你的用户名.github.io/仓库名/`
-
-### Vercel 部署
-
-1. 访问 [vercel.com](https://vercel.com)
-2. 导入 GitHub 仓库
-3. 自动部署完成
-
-### Netlify 部署
-
-1. 访问 [netlify.com](https://netlify.com)
-2. 拖拽项目文件夹到网页
-3. 自动部署完成
 
 ## 游戏截图
 
@@ -125,3 +104,4 @@ MIT License - 自由使用和修改
 ---
 
 祝你游戏愉快！
+
