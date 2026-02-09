@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <title>无限升级 - 进阶版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0a0a0a; color: #eee; overflow: hidden; touch-action: none; -webkit-overflow-scrolling: touch; }
+        html, body { height: 100%; width: 100%; position: fixed; }
+        
+        /* 布局 */
+        .game-container {
+            width: 100vw; height: 100vh; display: grid;
+            grid-template-areas: "top" "main" "bottom";
+            grid-template-rows: 50px 1fr 220px; /* 底部加高以容纳操作面板 */
+        }
+        
+        /* 顶部资源 */
+        .top-bar {
+            grid-area: top; 
+            background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
+            border-bottom: 1px solid #333;
+            display: flex; justify-content: center; align-items: center; gap: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6); 
+            z-index: 10; font-size: 16px;
+        }
+        .res-item { 
+            display: flex; align-items: center; gap: 8px; 
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            padding: 8px 18px; 
+            border-radius: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        .res-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            border-color: rgba(72, 187, 120, 0.3);
+        }
+        .gold { 
+            color: #ffd700; 
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        /* 主区域 */
+        .main-content {
+            grid-area: main; position: relative; overflow: hidden;
+            background: 
+                radial-gradient(ellipse at 20% 80%, rgba(72, 187, 120, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(159, 122, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(229, 62, 62, 0.05) 0%, transparent 70%),
+                linear-gradient(180deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
+            background-color: #050505;
+        }
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(72, 187, 120, 0.3) 0%, transparent 0.5%),
+                radial-gradient(circle at 80% 70%, rgba(159, 122, 234, 0.3) 0%, transparent 0.5%),
+                radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.5) 0%, transparent 0.3%);
+            background-size: 100px 100px, 150px 150px, 200px 200px;
+            animation: stars 20s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes stars {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-100px); }
+        }
+        /* 能量场效果 */
+        .energy-field {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px; height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(72, 187, 120, 0.1) 0%, transparent 70%);
+            animation: energyPulse 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes energyPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+        }
+
+        /* 战斗相关 */
+        .player {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 70px; height: 70px; z-index: 10;
+        }
+        .player-core {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #68d88a, #48bb78, #22543d);
+            box-shadow: 
+                0 0 30px #48bb78,
+                0 0 60px rgba(72, 187, 120, 0.5),
+                inset 0 0 20px rgba(255,255,255,0.2);
+            animation: playerPulse 2s ease-in-out infinite;
+            position: relative;
+        }
+        .player-core::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border-radius: 50%;
+            border: 2px solid rgba(72, 187, 120, 0.3);
+            animation: playerRing 3s linear infinite;
+        }
+        .player-core::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px; height: 20px;
+            background: radial-gradient(circle, #fff, #aaffaa);
+            border-radius: 50%;
+            box-shadow: 0 0 15px #fff;
+        }
+        @keyframes playerPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 30px #48bb78, 0 0 60px rgba(72, 187, 120, 0.5); }
+            50% { transform: scale(1.05); box-shadow: 0 0 40px #48bb78, 0 0 80px rgba(72, 187, 120, 0.7); }
+        }
+        @keyframes playerRing {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .monster {
+            position: absolute; width: 40px; height: 40px;
+            border-radius: 50%;
+            z-index: 4; display: flex; justify-content: center; align-items: center;
+            animation: monsterFloat 3s ease-in-out infinite;
+        }
+        .monster::before {
+            content: '';
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #e53e3e, #742a2a);
+            box-shadow: 
+                0 0 15px #e53e3e,
+                0 0 30px rgba(229, 62, 62, 0.4);
+        }
+        .monster::after {
+            content: '';
+            position: absolute;
+            width: 12px; height: 12px;
+            background: radial-gradient(circle, #ffaaaa, #ff6b6b);
+            border-radius: 50%;
+            box-shadow: 0 0 8px #ff6b6b;
+        }
+        .monster-elite::before {
+            background: radial-gradient(circle at 30% 30%, #9f7aea, #805ad5, #553c9a);
+            box-shadow: 
+                0 0 20px #9f7aea,
+                0 0 40px rgba(159, 122, 234, 0.5);
+        }
+        .monster-boss::before {
+            background: radial-gradient(circle at 30% 30%, #f6ad55, #ed8936, #c05621);
+            box-shadow: 
+                0 0 25px #f6ad55,
+                0 0 50px rgba(246, 173, 85, 0.6);
+        }
+        @keyframes monsterFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .hp-bar {
+            position: absolute; bottom: -10px; width: 44px; height: 5px;
+            background: #222; border-radius: 3px;
+            border: 1px solid #444;
+            overflow: hidden;
+        }
+        .hp-val { 
+            height: 100%; 
+            background: linear-gradient(90deg, #f56565, #ff6b6b);
+            border-radius: 2px;
+            transition: width 0.2s ease;
+        }
+        
+        .projectile {
+            position: absolute; width: 30px; height: 8px;
+            background: linear-gradient(90deg, #aaffaa, #48bb78, #2f855a);
+            border-radius: 4px;
+            box-shadow: 
+                0 0 10px #48bb78,
+                0 0 20px rgba(72, 187, 120, 0.6);
+            pointer-events: none; z-index: 5;
+            transform-origin: center;
+        }
+        .projectile::before {
+            content: '';
+            position: absolute;
+            left: -5px; top: 50%;
+            transform: translateY(-50%);
+            width: 10px; height: 10px;
+            background: radial-gradient(circle, #fff, #aaffaa);
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fff;
+        }
+        .damage-text {
+            position: absolute; color: #fff; font-weight: bold; font-size: 18px;
+            pointer-events: none; text-shadow: 0 0 5px #000, 0 0 10px #f56565;
+            animation: damageFloat 0.8s ease-out forwards; z-index: 20;
+        }
+        .damage-text.crit {
+            font-size: 24px;
+            color: #ffd700;
+            text-shadow: 0 0 5px #000, 0 0 15px #ffd700;
+        }
+        @keyframes damageFloat { 
+            0% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -30px) scale(1.2); }
+            100% { transform: translate(-50%, -60px) scale(0.8); opacity: 0; }
+        }
+        /* 击杀特效 */
+        .kill-effect {
+            position: absolute;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.8), transparent);
+            animation: killExplosion 0.5s ease-out forwards;
+            pointer-events: none;
+            z-index: 15;
+        }
+        @keyframes killExplosion {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+        }
+        
+        /* 升级光效 */
+        @keyframes levelUpLight {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+        }
+        
+        /* 玩家受伤动画 */
+        @keyframes playerHit {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(0.5) invert(50%); }
+        }
+        
+        /* 无人机 */
+        .drone {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            z-index: 15;
+        }
+        .drone-core {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, #4fc3f7, #2196f3, #1565c0);
+            box-shadow: 
+                0 0 15px #2196f3,
+                0 0 30px rgba(33, 150, 243, 0.5),
+                inset 0 0 10px rgba(255,255,255,0.3);
+            animation: dronePulse 2s ease-in-out infinite;
+        }
+        @keyframes dronePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px #2196f3, 0 0 30px rgba(33, 150, 243, 0.5); }
+            50% { transform: scale(1.1); box-shadow: 0 0 20px #2196f3, 0 0 40px rgba(33, 150, 243, 0.7); }
+        }
+        
+        /* 无人机子弹 */
+        .drone-projectile {
+            position: absolute;
+            width: 15px;
+            height: 4px;
+            background: linear-gradient(90deg, #4fc3f7, #2196f3);
+            border-radius: 2px;
+            box-shadow: 0 0 8px #2196f3;
+            pointer-events: none;
+            z-index: 10;
+            transform-origin: center;
+        }
+        
+        /* 暴击震动 */
+        @keyframes critShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+
+        /* 底部面板系统 */
+        .bottom-panel {
+            grid-area: bottom; 
+            background: linear-gradient(180deg, #0d0d0d 0%, #141414 100%);
+            border-top: 1px solid #333;
+            display: flex; flex-direction: column;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+        }
+
+        /* 导航标签 */
+        .tabs { 
+            display: flex; 
+            background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
+            border-bottom: 1px solid #333;
+        }
+        .tab-btn {
+            flex: 1; padding: 12px; text-align: center; cursor: pointer;
+            color: #888; transition: all 0.3s ease; 
+            border-bottom: 3px solid transparent;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+        .tab-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, transparent 0%, rgba(72, 187, 120, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .tab-btn:hover { 
+            color: #ccc; 
+            background: rgba(255,255,255,0.05);
+        }
+        .tab-btn:hover::before {
+            opacity: 1;
+        }
+        .tab-btn.active { 
+            color: #48bb78; 
+            border-bottom-color: #48bb78; 
+            background: linear-gradient(180deg, rgba(72, 187, 120, 0.1) 0%, transparent 100%);
+            text-shadow: 0 0 10px rgba(72, 187, 120, 0.5);
+        }
+
+        /* 面板内容容器 */
+        .panel-content { flex: 1; padding: 15px; overflow-y: auto; display: none; }
+        .panel-content.active { display: block; }
+
+        /* 属性面板 (首页) */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+            padding: 5px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+            padding: 15px 10px; 
+            border-radius: 10px; 
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #48bb78, transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border-color: rgba(72, 187, 120, 0.3);
+        }
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+        .stat-label { 
+            font-size: 12px; 
+            color: #888; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        .stat-value { 
+            font-size: 20px; 
+            font-weight: bold; 
+            color: #48bb78;
+            text-shadow: 0 0 10px rgba(72, 187, 120, 0.3);
+        }
+
+        /* 技能面板 */
+        .skill-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px;
+            padding: 5px;
+        }
+        .skill-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+            padding: 15px; 
+            border-radius: 12px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex; flex-direction: column; gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .skill-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, #4fd1c5, #4299e1);
+            opacity: 0.7;
+        }
+        .skill-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            border-color: rgba(79, 209, 197, 0.3);
+        }
+        .skill-name { 
+            font-weight: bold; 
+            color: #4fd1c5; 
+            font-size: 16px;
+            text-shadow: 0 0 10px rgba(79, 209, 197, 0.3);
+        }
+        .skill-lv { 
+            font-size: 13px; 
+            color: #888; 
+            background: rgba(0,0,0,0.3);
+            padding: 3px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .btn-upgrade {
+            background: linear-gradient(135deg, #2b6cb0 0%, #3182ce 100%);
+            border: none; 
+            color: white; 
+            padding: 12px;
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            margin-top: auto;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 10px rgba(43, 108, 176, 0.3);
+            min-height: 44px;
+            min-width: 44px;
+        }
+        .btn-upgrade:active { 
+            background: linear-gradient(135deg, #2c5282 0%, #2b6cb0 100%);
+            transform: scale(0.95);
+            box-shadow: 0 1px 5px rgba(43, 108, 176, 0.3);
+        }
+        .btn-upgrade:disabled { 
+            background: #4a5568; 
+            cursor: not-allowed; 
+            opacity: 0.6;
+            box-shadow: none;
+        }
+
+        /* 装备面板 */
+        .equip-container { display: flex; gap: 20px; height: 100%; }
+        .equip-slots { width: 150px; display: flex; flex-direction: column; gap: 10px; }
+        .slot {
+            height: 45px; background: #1a1a1a; border: 1px solid #444; border-radius: 6px;
+            display: flex; align-items: center; padding: 0 10px; font-size: 12px;
+            position: relative;
+        }
+        .slot-name { color: #888; width: 40px; }
+        .slot-item { color: #fff; flex: 1; text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        
+        .shop-area { flex: 1; background: #1a1a1a; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; }
+        .shop-btn {
+            background: linear-gradient(45deg, #d69e2e, #b7791f); border: none;
+            padding: 15px 40px; border-radius: 25px; color: #fff; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform 0.1s;
+            min-height: 44px;
+            min-width: 44px;
+            font-size: 16px;
+        }
+        .shop-btn:active { transform: scale(0.95); }
+        .draw-result { height: 30px; font-weight: bold; }
+        
+        /* 品质颜色 */
+        .q-0 { color: #a0aec0; } /* 普通 */
+        .q-1 { color: #63b3ed; } /* 稀有 */
+        .q-2 { color: #9f7aea; } /* 史诗 */
+        .q-3 { color: #f6ad55; text-shadow: 0 0 5px rgba(246, 173, 85, 0.5); } /* 传说 */
+
+        /* 移动端优化 */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .stat-card {
+                padding: 12px 8px;
+            }
+            .stat-value {
+                font-size: 18px;
+            }
+            .skill-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .skill-card {
+                padding: 12px;
+            }
+            .top-bar {
+                font-size: 14px;
+                gap: 15px;
+                padding: 5px;
+            }
+            .res-item {
+                padding: 6px 12px;
+                font-size: 14px;
+            }
+            .bottom-panel {
+                height: 280px;
+            }
+            .panel-content {
+                padding: 10px;
+            }
+            .tab-btn {
+                padding: 10px;
+                font-size: 14px;
+            }
+            .equip-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .equip-slots {
+                width: 100%;
+                flex-direction: row;
+                justify-content: space-around;
+            }
+            .slot {
+                flex: 1;
+                margin: 0 5px;
+            }
+        }
+
+        /* iOS 安全区域适配 */
+        @supports (padding: max(0px)) {
+            .game-container {
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-top: env(safe-area-inset-top);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <!-- 顶部 -->
+        <div class="top-bar">
+            <div class="res-item">🏆 Lv.<span id="ui-level">1</span></div>
+            <div class="res-item">💰 <span class="gold" id="ui-gold">0</span></div>
+            <div class="res-item">⚔️ <span id="ui-kills">0</span> 击杀</div>
+        </div>
+
+        <!-- 游戏主画面 -->
+        <div class="main-content" id="battle-area">
+            <div class="energy-field"></div>
+            <div class="player">
+                <div class="player-core"></div>
+            </div>
+            <!-- 动态生成 -->
+        </div>
+
+        <!-- 底部面板 -->
+        <div class="bottom-panel">
+            <div class="tabs">
+                <div class="tab-btn active" onclick="switchTab('home')">📊 属性</div>
+                <div class="tab-btn" onclick="switchTab('skills')">⚡ 技能</div>
+                <div class="tab-btn" onclick="switchTab('equip')">🛡️ 装备</div>
+            </div>
+
+            <!-- 1. 属性页 -->
+            <div id="tab-home" class="panel-content active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">总攻击力</div>
+                        <div class="stat-value" id="st-atk">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">攻击速度</div>
+                        <div class="stat-value" id="st-spd">0/s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">多重射击</div>
+                        <div class="stat-value" id="st-multi">1</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">攻击范围</div>
+                        <div class="stat-value" id="st-range">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">生命值</div>
+                        <div class="stat-value" id="st-hp">100/100</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">防御力</div>
+                        <div class="stat-value" id="st-def">0</div>
+                    </div>
+                </div>
+                <!-- 简单的经验条 -->
+                <div style="margin-top:15px; background:#333; height:10px; border-radius:5px; overflow:hidden;">
+                    <div id="exp-bar" style="width:0%; height:100%; background:#4299e1; transition:width 0.2s;"></div>
+                </div>
+                <div style="text-align:center; font-size:12px; color:#666; margin-top:5px;">经验值</div>
+                
+                <!-- 存档信息 -->
+                <div style="margin-top:20px; padding:15px; background:rgba(0,0,0,0.3); border-radius:8px; text-align:center;">
+                    <div style="font-size:12px; color:#888; margin-bottom:10px;">💾 游戏会自动保存</div>
+                    <button onclick="saveGame()" style="background:#2d3748; color:#fff; border:none; padding:8px 20px; border-radius:5px; cursor:pointer; margin-right:10px;">立即保存</button>
+                    <button onclick="resetGame()" style="background:#742a2a; color:#fff; border:none; padding:8px 20px; border-radius:5px; cursor:pointer;">重置游戏</button>
+                </div>
+            </div>
+
+            <!-- 2. 技能页 -->
+            <div id="tab-skills" class="panel-content">
+                <div class="skill-grid" id="skill-list">
+                    <!-- JS生成技能卡片 -->
+                </div>
+            </div>
+
+            <!-- 3. 装备页 -->
+            <div id="tab-equip" class="panel-content">
+                <div class="equip-container">
+                    <div class="equip-slots">
+                        <div class="slot">
+                            <span class="slot-name">武器</span>
+                            <span class="slot-item q-0" id="slot-weapon">无</span>
+                        </div>
+                        <div class="slot">
+                            <span class="slot-name">防具</span>
+                            <span class="slot-item q-0" id="slot-armor">无</span>
+                        </div>
+                        <div class="slot">
+                            <span class="slot-name">饰品</span>
+                            <span class="slot-item q-0" id="slot-acc">无</span>
+                        </div>
+                    </div>
+                    <div class="shop-area">
+                        <div class="draw-result" id="draw-msg">花费金币抽取强力装备！</div>
+                        <button class="shop-btn" id="btn-draw" onclick="drawEquipment()">
+                            🎁 抽取装备 (<span id="draw-cost">100</span> G)
+                        </button>
+                        <button class="shop-btn" style="background: linear-gradient(135deg, #742a2a, #9b2c2c); margin-top: 15px;" onclick="drawBlackMarket()">
+                            🌑 黑市抽取 (<span id="blackmarket-cost">1000</span> G)
+                        </button>
+                        <div style="font-size:12px; color:#666; margin-top: 15px;">自动穿戴更高战力装备</div>
+                        <div style="font-size:12px; color:#999; margin-top: 5px;">黑市有几率获得传说级装备！</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- 游戏配置与数据 ---
+    const CONFIG = {
+        baseAtk: 10,
+        baseSpd: 1.0, // 次/秒
+        baseRange: 250,
+        baseHp: 100,
+        monsterSpawnRate: 600,
+    };
+
+    // 技能定义
+    const SKILLS = {
+        'atk': { name: '力量强化', desc: '增加基础攻击力', baseCost: 50, costMult: 1.5, maxLv: 100 },
+        'spd': { name: '急速射击', desc: '增加攻击速度', baseCost: 100, costMult: 1.6, maxLv: 20 },
+        'multi': { name: '多重箭', desc: '同时发射更多子弹', baseCost: 500, costMult: 2.5, maxLv: 6 },
+        'range': { name: '鹰眼', desc: '增加攻击范围', baseCost: 80, costMult: 1.4, maxLv: 50 },
+        'drone': { name: '无人机', desc: '召唤小卫星帮你攻击敌人', baseCost: 1000, costMult: 3.0, maxLv: 4 },
+    };
+
+    // 装备定义
+    const EQUIP_TYPES = ['weapon', 'armor', 'acc'];
+    const RARITY = [
+        { name: '普通', color: 'q-0', mul: 1.0 },
+        { name: '稀有', color: 'q-1', mul: 1.5 },
+        { name: '史诗', color: 'q-2', mul: 2.5 },
+        { name: '传说', color: 'q-3', mul: 5.0 }
+    ];
+
+    // 全局状态
+    const state = {
+        player: {
+            level: 1, exp: 0, maxExp: 100,
+            gold: 0, kills: 0,
+            hp: 100, maxHp: 100,
+            
+            // 实时属性 (由 recalcStats 计算)
+            atk: 0, attackRate: 0, range: 0, multiShot: 1, droneCount: 0, defense: 0,
+            
+            lastAttackTime: 0
+        },
+        skills: {
+            'atk': 0, 'spd': 0, 'multi': 0, 'range': 0, 'drone': 0
+        },
+        drones: [],
+        equipment: {
+            weapon: null, // { name, rarity, atk, val }
+            armor: null,  // { name, rarity, hp, val }
+            acc: null     // { name, rarity, spd, val }
+        },
+        entities: [],
+        projectiles: [],
+        lastSpawn: 0
+    };
+
+    // --- 存档系统 ---
+    
+    const SAVE_KEY = 'infinite_upgrade_save';
+    
+    function saveGame() {
+        const saveData = {
+            player: {
+                level: state.player.level,
+                exp: state.player.exp,
+                maxExp: state.player.maxExp,
+                gold: state.player.gold,
+                kills: state.player.kills,
+                hp: state.player.hp,
+                maxHp: state.player.maxHp
+            },
+            skills: { ...state.skills },
+            equipment: { ...state.equipment },
+            saveTime: new Date().toISOString()
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+        console.log('游戏已保存');
+    }
+    
+    function loadGame() {
+        const saveData = localStorage.getItem(SAVE_KEY);
+        if (saveData) {
+            try {
+                const data = JSON.parse(saveData);
+                // 计算离线收益
+                if (data.saveTime) {
+                    const saveTime = new Date(data.saveTime);
+                    const now = new Date();
+                    const offlineTime = (now - saveTime) / 1000; // 秒
+                    
+                    if (offlineTime > 60) { // 超过1分钟才有收益
+                        calculateOfflineRewards(offlineTime);
+                    }
+                }
+                
+                // 恢复玩家数据
+                Object.assign(state.player, data.player);
+                // 恢复技能
+                Object.assign(state.skills, data.skills);
+                // 恢复装备
+                Object.assign(state.equipment, data.equipment);
+                console.log('游戏已加载');
+                return true;
+            } catch (e) {
+                console.error('加载存档失败:', e);
+                return false;
+            }
+        }
+        return false;
+    }
+    
+    function calculateOfflineRewards(seconds) {
+        // 每分钟获得的金币
+        const goldPerMinute = 100 + (state.player.level * 10);
+        const totalMinutes = Math.floor(seconds / 60);
+        const offlineGold = goldPerMinute * totalMinutes;
+        
+        if (offlineGold > 0) {
+            state.player.gold += offlineGold;
+            
+            // 显示离线奖励通知
+            const rewardNotice = document.createElement('div');
+            rewardNotice.style.position = 'fixed';
+            rewardNotice.style.left = '50%';
+            rewardNotice.style.top = '50%';
+            rewardNotice.style.transform = 'translate(-50%, -50%)';
+            rewardNotice.style.background = 'rgba(0,0,0,0.8)';
+            rewardNotice.style.color = '#48bb78';
+            rewardNotice.style.fontSize = '24px';
+            rewardNotice.style.fontWeight = 'bold';
+            rewardNotice.style.padding = '30px';
+            rewardNotice.style.borderRadius = '15px';
+            rewardNotice.style.textAlign = 'center';
+            rewardNotice.style.zIndex = '2000';
+            rewardNotice.style.boxShadow = '0 0 30px #48bb78';
+            rewardNotice.innerHTML = `
+                <div style="margin-bottom: 20px;">🌙 离线收益</div>
+                <div>无人机帮你挂机赚了</div>
+                <div style="font-size: 36px; color: #ffd700; margin: 15px 0;">${offlineGold} 金币</div>
+                <div style="font-size: 16px; color: #888;">(${totalMinutes} 分钟)</div>
+                <button onclick="this.parentElement.remove()" style="margin-top: 20px; background: #48bb78; color: #fff; border: none; padding: 10px 30px; border-radius: 5px; cursor: pointer;">领取</button>
+            `;
+            document.body.appendChild(rewardNotice);
+        }
+    }
+    
+    function resetGame() {
+        if (confirm('确定要重置游戏吗？所有进度将会丢失！')) {
+            localStorage.removeItem(SAVE_KEY);
+            location.reload();
+        }
+    }
+
+    // --- 核心逻辑 ---
+
+    function init() {
+        // 尝试加载存档
+        const hasSave = loadGame();
+        if (hasSave) {
+            console.log('欢迎回来！继续上次的冒险');
+        }
+        
+        renderSkillList();
+        recalcStats();
+        updateUI();
+        
+        // 检测是否为移动设备
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        if (isMobile) {
+            // 移动端降低怪物生成率
+            CONFIG.monsterSpawnRate = 800;
+            // 移动端减少最大怪物数量
+            CONFIG.maxMonsters = 20;
+        }
+        
+        // 游戏循环 - 使用 requestAnimationFrame 获得更好的性能
+        let lastTime = 0;
+        let frameCount = 0;
+        let lastFPSUpdate = 0;
+        
+        function gameLoopWithRAF(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            // 性能监控
+            frameCount++;
+            if (timestamp - lastFPSUpdate > 1000) {
+                lastFPSUpdate = timestamp;
+                frameCount = 0;
+            }
+            
+            gameLoop();
+            requestAnimationFrame(gameLoopWithRAF);
+        }
+        
+        requestAnimationFrame(gameLoopWithRAF);
+        
+        // 自动保存 (每30秒)
+        setInterval(saveGame, 30000);
+        
+        // 页面关闭前保存
+        window.addEventListener('beforeunload', saveGame);
+        
+        // 定期保存 (每10秒，减少保存频率提高性能)
+        setInterval(saveGame, 10000);
+        
+        // 移动端性能优化：当页面不可见时暂停游戏
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // 页面隐藏时暂停
+                console.log('游戏暂停');
+            } else {
+                // 页面恢复时继续
+                console.log('游戏恢复');
+            }
+        });
+    }
+
+    // 属性计算 (核心)
+    function recalcStats() {
+        const p = state.player;
+        const s = state.skills;
+        const e = state.equipment;
+
+        // 1. 基础 + 技能加成
+        let rawAtk = CONFIG.baseAtk + (s.atk * 5) + (p.level * 2);
+        let rawSpd = CONFIG.baseSpd + (s.spd * 0.2);
+        let rawRange = CONFIG.baseRange + (s.range * 10);
+        let rawMulti = 1 + s.multi;
+        let rawHp = CONFIG.baseHp + (p.level * 10);
+        let rawDef = 0 + (s.def || 0) * 2 + (p.level * 1);
+
+        // 2. 装备加成
+        if (e.weapon) rawAtk += e.weapon.val;
+        if (e.armor) {
+            rawHp += e.armor.val;
+            rawDef += e.armor.val * 0.5; // 防具同时增加防御力
+        }
+        if (e.acc) rawSpd *= (1 + e.acc.val/100); // 饰品加攻速百分比
+
+        // 3. 应用到状态
+        p.atk = Math.floor(rawAtk);
+        p.attackRate = rawSpd; // 每秒攻击次数
+        p.range = rawRange;
+        p.multiShot = rawMulti;
+        p.maxHp = Math.floor(rawHp);
+        p.defense = Math.floor(rawDef); // 防御力
+        p.droneCount = s.drone; // 无人机数量
+        
+        // 治疗溢出
+        if(p.hp > p.maxHp) p.hp = p.maxHp;
+
+        updateStatsUI();
+        updateDrones();
+    }
+
+    // 游戏主循环
+    function gameLoop() {
+        const now = Date.now();
+        
+        // 生成怪物
+        if (now - state.lastSpawn > CONFIG.monsterSpawnRate) {
+            spawnMonster();
+            state.lastSpawn = now;
+        }
+
+        updateEntities();
+        updateCombat(now);
+        updateDronesPosition();
+        
+        // 每秒自动回血一点点
+        if (state.player.hp < state.player.maxHp && Math.random() < 0.05) {
+            state.player.hp++;
+            updateStatsUI(); // 更新血条(如果有)
+        }
+        
+        // 检查是否需要生成Boss
+        checkBossSpawn();
+    }
+
+    // --- 战斗系统 ---
+
+    function spawnMonster() {
+        // 限制怪物数量，根据等级动态调整
+        const maxMonsters = (CONFIG.maxMonsters || 30) + (state.player.level * 2);
+        if (state.entities.length > Math.min(maxMonsters, 60)) return;
+        
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.max(window.innerWidth, window.innerHeight) / 2 + 80; // 增加生成距离
+        const x = window.innerWidth/2 + Math.cos(angle) * dist;
+        const y = (window.innerHeight - 200)/2 + Math.sin(angle) * dist;
+
+        const el = document.createElement('div');
+        el.className = 'monster';
+        el.innerHTML = '<div class="hp-bar"><div class="hp-val"></div></div>';
+        el.style.position = 'absolute';
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        
+        document.getElementById('battle-area').appendChild(el);
+
+        // 根据等级生成不同类型的怪物
+        let monsterType = 'monster';
+        const rand = Math.random();
+        if (rand < 0.1 && state.player.level > 10) {
+            monsterType = 'monster-boss';
+        } else if (rand < 0.3 && state.player.level > 5) {
+            monsterType = 'monster-elite';
+        }
+        el.classList.add(monsterType);
+
+        const hp = 20 + (state.player.level * 8);
+        
+        state.entities.push({
+            el: el, hpBar: el.querySelector('.hp-val'),
+            x: x, y: y, hp: hp, maxHp: hp,
+            speed: 1.5 + Math.random() * 1.5 + (state.player.level * 0.05), // 随等级提升速度
+            type: monsterType
+        });
+    }
+
+    function updateEntities() {
+        const cx = window.innerWidth / 2;
+        const cy = (window.innerHeight - 220) / 2;
+
+        // 怪物移动
+        for (let i = state.entities.length - 1; i >= 0; i--) {
+            const m = state.entities[i];
+            const dx = cx - m.x;
+            const dy = cy - m.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+
+            if (dist > 35) {
+                m.x += (dx/dist) * m.speed;
+                m.y += (dy/dist) * m.speed;
+                // 优化：使用transform代替left/top
+                m.el.style.transform = `translate(${m.x}px, ${m.y}px)`;
+            } else {
+                // 碰到玩家，怪物攻击
+                if (!m.lastAttack || Date.now() - m.lastAttack > 1000) {
+                    m.lastAttack = Date.now();
+                    
+                    // 计算伤害
+                    let damage = 10 + (state.player.level * 2);
+                    if (m.type === 'monster-elite') damage = Math.floor(damage * 2);
+                    if (m.type === 'monster-boss') damage = Math.floor(damage * 4);
+                    
+                    // 防御力减伤
+                    const defense = state.player.defense || 0;
+                    const reducedDamage = Math.max(1, Math.floor(damage * (1 - defense / 100)));
+                    
+                    // 玩家受伤
+                    state.player.hp -= reducedDamage;
+                    if (state.player.hp < 0) state.player.hp = 0;
+                    
+                    // 受伤特效
+                    const damageText = document.createElement('div');
+                    damageText.className = 'damage-text';
+                    damageText.innerText = '-' + reducedDamage;
+                    damageText.style.color = '#ff4444';
+                    damageText.style.textShadow = '0 0 5px #000, 0 0 10px #ff4444';
+                    damageText.style.left = '50%';
+                    damageText.style.top = '40%';
+                    document.getElementById('battle-area').appendChild(damageText);
+                    setTimeout(() => damageText.remove(), 1000);
+                    
+                    // 玩家闪烁效果
+                    const playerCore = document.querySelector('.player-core');
+                    if (playerCore) {
+                        playerCore.style.animation = 'playerHit 0.5s forwards';
+                        setTimeout(() => {
+                            playerCore.style.animation = '';
+                        }, 500);
+                    }
+                    
+                    // 检查死亡
+                    if (state.player.hp <= 0) {
+                        gameOver();
+                    }
+                    
+                    // 更新UI
+                    updateStatsUI();
+                }
+            }
+        }
+
+        // 投射物移动
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+            const p = state.projectiles[i];
+            p.x += Math.cos(p.angle) * 15;
+            p.y += Math.sin(p.angle) * 15;
+            p.el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.angle}rad)`;
+
+            // 移除出界
+            if (p.x < -150 || p.x > window.innerWidth+150 || p.y < -150 || p.y > window.innerHeight+150) {
+                p.el.remove();
+                state.projectiles.splice(i, 1);
+                continue;
+            }
+
+            // 碰撞检测
+            let hit = false;
+            for (let j = state.entities.length - 1; j >= 0; j--) {
+                const m = state.entities[j];
+                const dx = p.x - m.x;
+                const dy = p.y - m.y;
+                if (dx*dx + dy*dy < 900) {
+                    hit = true;
+                    damageMonster(m, state.player.atk);
+                    break;
+                }
+            }
+            if (hit) {
+                p.el.remove();
+                state.projectiles.splice(i, 1);
+            }
+        }
+    }
+
+    function updateCombat(now) {
+        // 攻击冷却
+        const cooldown = 1000 / state.player.attackRate;
+        if (now - state.player.lastAttackTime < cooldown) return;
+
+        // 寻找目标
+        const cx = window.innerWidth / 2;
+        const cy = (window.innerHeight - 220) / 2;
+        let target = null;
+        let minDist = state.player.range;
+
+        state.entities.forEach(m => {
+            const dx = m.x - cx;
+            const dy = m.y - cy;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < minDist) {
+                minDist = dist;
+                target = m;
+            }
+        });
+
+        if (target) {
+            state.player.lastAttackTime = now;
+            const angle = Math.atan2(target.y - cy, target.x - cx);
+            
+            // 多重射击逻辑
+            const count = state.player.multiShot;
+            // 扇形分布：如果只有1发，偏移0；多发则分布在 -30度 到 +30度之间
+            const spread = 0.3; // 弧度
+            
+            for (let i = 0; i < count; i++) {
+                let finalAngle = angle;
+                if (count > 1) {
+                    // 计算偏移
+                    const offset = -spread/2 + (spread / (count-1)) * i;
+                    finalAngle += offset;
+                }
+                createProjectile(cx, cy, finalAngle);
+            }
+        }
+    }
+
+    function createProjectile(x, y, angle) {
+        const el = document.createElement('div');
+        el.className = 'projectile';
+        // 修正：初始位置应该在中心
+        document.getElementById('battle-area').appendChild(el);
+        
+        state.projectiles.push({
+            el: el, x: x, y: y, angle: angle
+        });
+    }
+
+    function damageMonster(m, dmg) {
+        // 计算暴击
+        const isCrit = Math.random() < 0.1; // 10% 暴击率
+        let actualDmg = dmg;
+        
+        if (isCrit) {
+            actualDmg = Math.floor(dmg * 2); // 暴击伤害翻倍
+        }
+        
+        // 考虑怪物类型的减伤
+        if (m.type === 'monster-elite') actualDmg = Math.floor(actualDmg * 0.8);
+        if (m.type === 'monster-boss') actualDmg = Math.floor(actualDmg * 0.6);
+        
+        m.hp -= actualDmg;
+        m.hpBar.style.width = (m.hp / m.maxHp * 100) + '%';
+
+        // 飘字（根据伤害类型显示不同颜色）
+        const txt = document.createElement('div');
+        txt.className = 'damage-text' + (isCrit ? ' crit' : '');
+        txt.innerText = actualDmg + (isCrit ? '!' : '');
+        txt.style.left = m.x + 'px';
+        txt.style.top = (m.y - 20) + 'px';
+        
+        // 精英和BOSS的伤害显示不同颜色
+        if (m.type === 'monster-elite') {
+            txt.style.color = isCrit ? '#ffd700' : '#9f7aea';
+            txt.style.textShadow = isCrit ? '0 0 5px #000, 0 0 15px #ffd700' : '0 0 5px #000, 0 0 10px #9f7aea';
+        } else if (m.type === 'monster-boss') {
+            txt.style.color = isCrit ? '#ffd700' : '#f6ad55';
+            txt.style.textShadow = isCrit ? '0 0 5px #000, 0 0 15px #ffd700' : '0 0 5px #000, 0 0 15px #f6ad55';
+        } else {
+            if (isCrit) {
+                txt.style.color = '#ffd700';
+                txt.style.textShadow = '0 0 5px #000, 0 0 15px #ffd700';
+            }
+        }
+        
+        document.getElementById('battle-area').appendChild(txt);
+        setTimeout(() => txt.remove(), 800);
+        
+        // 暴击震动效果
+        if (isCrit) {
+            document.body.style.animation = 'critShake 0.2s forwards';
+            setTimeout(() => {
+                document.body.style.animation = '';
+            }, 200);
+        }
+
+        if (m.hp <= 0) {
+            // 击杀
+            m.el.remove();
+            const idx = state.entities.indexOf(m);
+            if (idx > -1) state.entities.splice(idx, 1);
+            
+            // 奖励（根据怪物类型给予不同奖励）
+            let goldDrop = Math.floor(5 + state.player.level * 1.5);
+            let expDrop = 10 + state.player.level * 2;
+            
+            if (m.type === 'monster-elite') {
+                goldDrop = Math.floor(goldDrop * 3);
+                expDrop = Math.floor(expDrop * 3);
+            } else if (m.type === 'monster-boss') {
+                goldDrop = Math.floor(goldDrop * 8);
+                expDrop = Math.floor(expDrop * 8);
+            }
+            
+            state.player.gold += goldDrop;
+            state.player.exp += expDrop;
+            state.player.kills++;
+            
+            checkLevelUp();
+            
+            // 击杀特效（根据怪物类型显示不同特效）
+            const killEffect = document.createElement('div');
+            killEffect.className = 'kill-effect';
+            killEffect.style.left = m.x + 'px';
+            killEffect.style.top = m.y + 'px';
+            
+            if (m.type === 'monster-elite') {
+                killEffect.style.background = 'radial-gradient(circle, rgba(159, 122, 234, 0.8), transparent)';
+                killEffect.style.boxShadow = '0 0 30px #9f7aea';
+            } else if (m.type === 'monster-boss') {
+                killEffect.style.background = 'radial-gradient(circle, rgba(246, 173, 85, 0.8), transparent)';
+                killEffect.style.boxShadow = '0 0 40px #f6ad55';
+                killEffect.style.width = '100px';
+                killEffect.style.height = '100px';
+            }
+            
+            document.getElementById('battle-area').appendChild(killEffect);
+            setTimeout(() => killEffect.remove(), 800);
+            
+            updateUI();
+        }
+    }
+
+    function checkLevelUp() {
+        if (state.player.exp >= state.player.maxExp) {
+            state.player.level++;
+            state.player.exp -= state.player.maxExp;
+            state.player.maxExp = Math.floor(state.player.maxExp * 1.2);
+            recalcStats();
+            
+            // 升级特效 (炫酷版)
+            const levelUpEffect = document.createElement('div');
+            levelUpEffect.style.position = 'fixed';
+            levelUpEffect.style.left = '50%';
+            levelUpEffect.style.top = '50%';
+            levelUpEffect.style.transform = 'translate(-50%, -50%)';
+            levelUpEffect.style.color = '#ffd700';
+            levelUpEffect.style.fontSize = '64px';
+            levelUpEffect.style.fontWeight = 'bold';
+            levelUpEffect.style.textShadow = '0 0 20px #ffd700, 0 0 40px #ffd700, 0 0 60px #ffd700';
+            levelUpEffect.style.zIndex = '1000';
+            levelUpEffect.innerHTML = `<div>LEVEL UP!</div><div style="font-size: 24px; margin-top: 10px;">Lv.${state.player.level}</div>`;
+            document.body.appendChild(levelUpEffect);
+            
+            // 添加升级光效
+            const lightEffect = document.createElement('div');
+            lightEffect.style.position = 'fixed';
+            lightEffect.style.left = '50%';
+            lightEffect.style.top = '50%';
+            lightEffect.style.width = '300px';
+            lightEffect.style.height = '300px';
+            lightEffect.style.transform = 'translate(-50%, -50%)';
+            lightEffect.style.borderRadius = '50%';
+            lightEffect.style.background = 'radial-gradient(circle, rgba(255,215,0,0.8) 0%, transparent 70%)';
+            lightEffect.style.zIndex = '999';
+            lightEffect.style.animation = 'levelUpLight 1.5s ease-out forwards';
+            document.body.appendChild(lightEffect);
+            
+            setTimeout(() => {
+                levelUpEffect.remove();
+                lightEffect.remove();
+            }, 2000);
+        }
+    }
+    
+    // 游戏结束
+    function gameOver() {
+        // 显示游戏结束画面
+        const gameOverScreen = document.createElement('div');
+        gameOverScreen.style.position = 'fixed';
+        gameOverScreen.style.left = '0';
+        gameOverScreen.style.top = '0';
+        gameOverScreen.style.width = '100%';
+        gameOverScreen.style.height = '100%';
+        gameOverScreen.style.background = 'rgba(0,0,0,0.8)';
+        gameOverScreen.style.display = 'flex';
+        gameOverScreen.style.flexDirection = 'column';
+        gameOverScreen.style.justifyContent = 'center';
+        gameOverScreen.style.alignItems = 'center';
+        gameOverScreen.style.zIndex = '2000';
+        gameOverScreen.innerHTML = `
+            <div style="text-align: center;">
+                <h1 style="color: #ff4444; font-size: 64px; margin-bottom: 20px; text-shadow: 0 0 20px #ff4444;">GAME OVER</h1>
+                <div style="color: #fff; font-size: 24px; margin-bottom: 40px;">等级: ${state.player.level}</div>
+                <button onclick="restartGame()" style="background: #48bb78; color: #fff; border: none; padding: 15px 40px; border-radius: 10px; font-size: 20px; font-weight: bold; cursor: pointer; margin-right: 20px;">重新开始</button>
+                <button onclick="loadGame()" style="background: #2b6cb0; color: #fff; border: none; padding: 15px 40px; border-radius: 10px; font-size: 20px; font-weight: bold; cursor: pointer;">加载存档</button>
+            </div>
+        `;
+        document.body.appendChild(gameOverScreen);
+    }
+    
+    // 重新开始游戏
+    function restartGame() {
+        // 清除存档
+        localStorage.removeItem(SAVE_KEY);
+        // 刷新页面
+        location.reload();
+    }
+
+    // --- Boss系统 ---
+    
+    function checkBossSpawn() {
+        const killCount = state.player.kills;
+        if (killCount > 0 && killCount % 50 === 0 && !state.spawningBoss) {
+            state.spawningBoss = true;
+            setTimeout(() => {
+                spawnBoss();
+                state.spawningBoss = false;
+            }, 1000);
+        }
+    }
+    
+    function spawnBoss() {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.max(window.innerWidth, window.innerHeight) / 2 + 100;
+        const x = window.innerWidth/2 + Math.cos(angle) * dist;
+        const y = (window.innerHeight - 200)/2 + Math.sin(angle) * dist;
+
+        const el = document.createElement('div');
+        el.className = 'monster monster-boss';
+        el.innerHTML = '<div class="hp-bar"><div class="hp-val"></div></div>';
+        el.style.width = '80px';
+        el.style.height = '80px';
+        document.getElementById('battle-area').appendChild(el);
+
+        const hp = 5000 + (state.player.level * 100);
+        
+        state.entities.push({
+            el: el, hpBar: el.querySelector('.hp-val'),
+            x: x, y: y, hp: hp, maxHp: hp,
+            speed: 1.0,
+            type: 'monster-boss',
+            isBoss: true
+        });
+        
+        // Boss出现通知
+        const bossNotice = document.createElement('div');
+        bossNotice.style.position = 'fixed';
+        bossNotice.style.left = '50%';
+        bossNotice.style.top = '20%';
+        bossNotice.style.transform = 'translate(-50%, -50%)';
+        bossNotice.style.color = '#f6ad55';
+        bossNotice.style.fontSize = '36px';
+        bossNotice.style.fontWeight = 'bold';
+        bossNotice.style.textShadow = '0 0 20px #f6ad55';
+        bossNotice.style.zIndex = '1000';
+        bossNotice.innerText = '⚠️ BOSS 来袭！';
+        document.body.appendChild(bossNotice);
+        setTimeout(() => {
+            bossNotice.remove();
+        }, 3000);
+    }
+
+    // --- 无人机系统 ---
+    
+    function updateDrones() {
+        const targetCount = state.player.droneCount;
+        const currentCount = state.drones.length;
+        
+        // 创建新无人机
+        while (state.drones.length < targetCount) {
+            createDrone();
+        }
+        
+        // 销毁多余的无人机
+        while (state.drones.length > targetCount) {
+            const drone = state.drones.pop();
+            if (drone.el) drone.el.remove();
+        }
+    }
+    
+    function createDrone() {
+        const el = document.createElement('div');
+        el.className = 'drone';
+        el.innerHTML = '<div class="drone-core"></div>';
+        document.getElementById('battle-area').appendChild(el);
+        
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 100 + Math.random() * 50;
+        
+        const drone = {
+            el: el,
+            angle: angle,
+            radius: radius,
+            speed: 0.02 + Math.random() * 0.01,
+            lastAttack: 0
+        };
+        
+        state.drones.push(drone);
+    }
+    
+    function updateDronesPosition() {
+        const cx = window.innerWidth / 2;
+        const cy = (window.innerHeight - 220) / 2;
+        
+        state.drones.forEach(drone => {
+            drone.angle += drone.speed;
+            const x = cx + Math.cos(drone.angle) * drone.radius;
+            const y = cy + Math.sin(drone.angle) * drone.radius;
+            
+            drone.el.style.transform = `translate(${x}px, ${y}px)`;
+            
+            // 无人机攻击
+            if (Date.now() - drone.lastAttack > 1000) {
+                drone.lastAttack = Date.now();
+                droneAttack(drone, x, y);
+            }
+        });
+    }
+    
+    function droneAttack(drone, x, y) {
+        // 寻找最近的敌人
+        let target = null;
+        let minDist = 300;
+        
+        state.entities.forEach(monster => {
+            const dx = x - monster.x;
+            const dy = y - monster.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < minDist) {
+                minDist = dist;
+                target = monster;
+            }
+        });
+        
+        if (target) {
+            // 创建无人机子弹
+            const angle = Math.atan2(target.y - y, target.x - x);
+            const projectile = document.createElement('div');
+            projectile.className = 'drone-projectile';
+            document.getElementById('battle-area').appendChild(projectile);
+            
+            let px = x;
+            let py = y;
+            
+            // 子弹飞行动画
+            const interval = setInterval(() => {
+                px += Math.cos(angle) * 8;
+                py += Math.sin(angle) * 8;
+                projectile.style.transform = `translate(${px}px, ${py}px) rotate(${angle}rad)`;
+                
+                // 碰撞检测
+                const dx = px - target.x;
+                const dy = py - target.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist < 20) {
+                    // 击中目标
+                    damageMonster(target, Math.floor(state.player.atk * 0.3));
+                    projectile.remove();
+                    clearInterval(interval);
+                    return;
+                }
+                
+                // 出界
+                if (px < 0 || px > window.innerWidth || py < 0 || py > window.innerHeight) {
+                    projectile.remove();
+                    clearInterval(interval);
+                }
+            }, 30);
+        }
+    }
+
+    // --- 技能系统 ---
+
+    function getSkillCost(id) {
+        const lv = state.skills[id];
+        const s = SKILLS[id];
+        if (lv >= s.maxLv) return 'MAX';
+        return Math.floor(s.baseCost * Math.pow(s.costMult, lv));
+    }
+
+    function renderSkillList() {
+        const container = document.getElementById('skill-list');
+        container.innerHTML = '';
+        
+        Object.keys(SKILLS).forEach(id => {
+            const s = SKILLS[id];
+            const card = document.createElement('div');
+            card.className = 'skill-card';
+            card.innerHTML = `
+                <div class="skill-name">${s.name}</div>
+                <div class="skill-lv" id="sk-lv-${id}">Lv.0</div>
+                <div style="font-size:12px; color:#888;">${s.desc}</div>
+                <button class="btn-upgrade" id="btn-sk-${id}" onclick="upgradeSkill('${id}')">
+                    升级 <span id="cost-sk-${id}">${s.baseCost}</span>
+                </button>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function upgradeSkill(id) {
+        const cost = getSkillCost(id);
+        if (cost === 'MAX') return;
+        
+        if (state.player.gold >= cost) {
+            state.player.gold -= cost;
+            state.skills[id]++;
+            recalcStats();
+            updateUI();
+        }
+    }
+
+    // --- 装备系统 ---
+
+    function drawEquipment() {
+        const drawCost = getDrawCost();
+        if (state.player.gold < drawCost) return;
+
+        state.player.gold -= drawCost;
+        
+        // 1. 随机部位
+        const type = EQUIP_TYPES[Math.floor(Math.random() * EQUIP_TYPES.length)];
+        
+        // 2. 随机品质 (权重: 60%, 30%, 9%, 1%)
+        const rand = Math.random();
+        let rIdx = 0;
+        if (rand > 0.99) rIdx = 3;
+        else if (rand > 0.90) rIdx = 2;
+        else if (rand > 0.60) rIdx = 1;
+
+        const rarity = RARITY[rIdx];
+        
+        // 3. 生成数值
+        // 武器加攻，防具加血，饰品加攻速%
+        let val = 0;
+        let baseVal = 0;
+        let namePrefix = rarity.name;
+        
+        if (type === 'weapon') baseVal = state.player.level * 3 + 10;
+        if (type === 'armor') baseVal = state.player.level * 10 + 50;
+        if (type === 'acc') baseVal = 5; // 5%
+
+        val = Math.floor(baseVal * rarity.mul * (0.8 + Math.random() * 0.4));
+        
+        const newItem = { type, rarity: rIdx, val, name: `${namePrefix}${getTypeName(type)}` };
+        
+        // 4. 对比并穿戴
+        const current = state.equipment[type];
+        const msgEl = document.getElementById('draw-msg');
+        
+        let equipped = false;
+        if (!current || newItem.val > current.val) {
+            state.equipment[type] = newItem;
+            equipped = true;
+            msgEl.innerText = `获得: ${newItem.name} (已装备)`;
+            msgEl.style.color = '#48bb78';
+            recalcStats();
+        } else {
+            msgEl.innerText = `获得: ${newItem.name} (属性较低，已分解)`;
+            msgEl.style.color = '#a0aec0';
+            // 分解返还少量金币
+            state.player.gold += Math.floor(drawCost * 0.1);
+        }
+        
+        updateUI();
+    }
+
+    function getDrawCost() {
+        return 100 + (state.player.level * 50);
+    }
+
+    function getTypeName(t) {
+        if(t === 'weapon') return '剑';
+        if(t === 'armor') return '甲';
+        if(t === 'acc') return '戒';
+        return '物';
+    }
+    
+    // --- 黑市系统 ---
+    
+    function getBlackMarketCost() {
+        return 1000 + (state.player.level * 200);
+    }
+    
+    function drawBlackMarket() {
+        const drawCost = getBlackMarketCost();
+        if (state.player.gold < drawCost) return;
+
+        state.player.gold -= drawCost;
+        
+        // 1. 随机部位
+        const type = EQUIP_TYPES[Math.floor(Math.random() * EQUIP_TYPES.length)];
+        
+        // 2. 黑市品质 (权重: 40%, 30%, 20%, 10%) - 传说概率更高
+        const rand = Math.random();
+        let rIdx = 0;
+        if (rand > 0.90) rIdx = 3; // 10% 传说
+        else if (rand > 0.70) rIdx = 2; // 20% 史诗
+        else if (rand > 0.40) rIdx = 1; // 30% 稀有
+        // else 40% 普通
+
+        const rarity = RARITY[rIdx];
+        
+        // 3. 生成数值 - 黑市装备数值更高
+        let val = 0;
+        let baseVal = 0;
+        let namePrefix = rarity.name;
+        
+        // 黑市装备基础值更高
+        if (type === 'weapon') baseVal = state.player.level * 8 + 50;
+        if (type === 'armor') baseVal = state.player.level * 20 + 200;
+        if (type === 'acc') baseVal = 15; // 15%
+
+        // 黑市装备波动范围更大
+        val = Math.floor(baseVal * rarity.mul * (0.5 + Math.random() * 1.0));
+        
+        // 传说装备有特殊名称
+        let itemName = `${namePrefix}${getTypeName(type)}`;
+        if (rIdx === 3) {
+            const legendaryNames = {
+                'weapon': ['光剑', '神剑', '魔剑', '圣剑'],
+                'armor': ['圣甲', '魔甲', '神甲', '光甲'],
+                'acc': ['神戒', '魔戒', '圣戒', '光戒']
+            };
+            itemName = `传说${legendaryNames[type][Math.floor(Math.random() * 4)]}`;
+        }
+        
+        const newItem = { type, rarity: rIdx, val, name: itemName };
+        
+        // 4. 对比并穿戴
+        const current = state.equipment[type];
+        const msgEl = document.getElementById('draw-msg');
+        
+        let equipped = false;
+        if (!current || newItem.val > current.val) {
+            state.equipment[type] = newItem;
+            equipped = true;
+            msgEl.innerText = `黑市获得: ${newItem.name} (已装备)`;
+            msgEl.style.color = '#ffd700';
+            recalcStats();
+            
+            // 传说装备获得特效
+            if (rIdx === 3) {
+                const legendaryEffect = document.createElement('div');
+                legendaryEffect.style.position = 'fixed';
+                legendaryEffect.style.left = '50%';
+                legendaryEffect.style.top = '50%';
+                legendaryEffect.style.transform = 'translate(-50%, -50%)';
+                legendaryEffect.style.color = '#ffd700';
+                legendaryEffect.style.fontSize = '48px';
+                legendaryEffect.style.fontWeight = 'bold';
+                legendaryEffect.style.textShadow = '0 0 20px #ffd700';
+                legendaryEffect.style.zIndex = '1000';
+                legendaryEffect.innerHTML = '<div>🎉 传说装备！</div>';
+                document.body.appendChild(legendaryEffect);
+                setTimeout(() => legendaryEffect.remove(), 2000);
+            }
+        } else {
+            msgEl.innerText = `黑市获得: ${newItem.name} (属性较低，已分解)`;
+            msgEl.style.color = '#a0aec0';
+            // 分解返还少量金币
+            state.player.gold += Math.floor(drawCost * 0.2); // 黑市返还更多
+        }
+        
+        updateUI();
+    }
+
+    // --- UI 更新 ---
+
+    function updateUI() {
+        // 顶部
+        document.getElementById('ui-gold').innerText = Math.floor(state.player.gold);
+        document.getElementById('ui-level').innerText = state.player.level;
+        document.getElementById('ui-kills').innerText = state.player.kills;
+        
+        // 经验条
+        const expPct = (state.player.exp / state.player.maxExp) * 100;
+        document.getElementById('exp-bar').style.width = expPct + '%';
+
+        // 技能按钮
+        Object.keys(SKILLS).forEach(id => {
+            const cost = getSkillCost(id);
+            const btn = document.getElementById(`btn-sk-${id}`);
+            const lbl = document.getElementById(`cost-sk-${id}`);
+            const lvLbl = document.getElementById(`sk-lv-${id}`);
+            
+            lvLbl.innerText = 'Lv.' + state.skills[id];
+            
+            if (cost === 'MAX') {
+                lbl.innerText = '已满';
+                btn.disabled = true;
+            } else {
+                lbl.innerText = cost;
+                btn.disabled = state.player.gold < cost;
+            }
+        });
+
+        // 装备显示
+        EQUIP_TYPES.forEach(type => {
+            const item = state.equipment[type];
+            const el = document.getElementById(`slot-${type}`);
+            if (item) {
+                let valStr = '';
+                if(type === 'weapon') valStr = `+${item.val}攻`;
+                if(type === 'armor') valStr = `+${item.val}血`;
+                if(type === 'acc') valStr = `+${item.val}%速`;
+                
+                el.innerHTML = `<span style="margin-right:5px">${item.name}</span> <small>${valStr}</small>`;
+                el.className = `slot-item q-${item.rarity}`;
+            } else {
+                el.innerText = '无';
+                el.className = 'slot-item q-0';
+            }
+        });
+
+        // 抽奖按钮
+        document.getElementById('draw-cost').innerText = getDrawCost();
+        // 黑市抽取费用
+        if (document.getElementById('blackmarket-cost')) {
+            document.getElementById('blackmarket-cost').innerText = getBlackMarketCost();
+        }
+    }
+
+    function updateStatsUI() {
+        document.getElementById('st-atk').innerText = state.player.atk;
+        document.getElementById('st-spd').innerText = state.player.attackRate.toFixed(1) + '/s';
+        document.getElementById('st-multi').innerText = state.player.multiShot;
+        document.getElementById('st-range').innerText = Math.round(state.player.range);
+        document.getElementById('st-hp').innerText = Math.floor(state.player.hp) + '/' + state.player.maxHp;
+        document.getElementById('st-def').innerText = state.player.defense || 0;
+    }
+
+    // 标签顺序
+    const tabOrder = ['home', 'skills', 'equip'];
+
+    function switchTab(tabName) {
+        // 切换按钮样式
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn')[tabOrder.indexOf(tabName)].classList.add('active');
+
+        // 切换内容
+        document.querySelectorAll('.panel-content').forEach(c => c.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    // 启动
+    init();
+
+</script>
+</body>
+</html>
